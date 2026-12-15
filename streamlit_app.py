@@ -11,13 +11,13 @@ st.title("Employee Management")
 api_url = st.sidebar.text_input(
     "FastAPI base URL",
     value=os.environ.get("EMPLOYEE_API_URL", "http://localhost:8000"),
-)
+).rstrip("/")
 
 
 def api(method: str, path: str, **kwargs) -> requests.Response:
     try:
         return requests.request(method, f"{api_url}{path}", timeout=10, **kwargs)
-    except requests.ConnectionError:
+    except requests.RequestException:
         st.error(f"Cannot reach the API at {api_url}. Start it with `uvicorn main:app`.")
         st.stop()
 
@@ -40,6 +40,7 @@ def show_error(response: requests.Response) -> None:
 
 def employee_form(key: str, defaults: dict | None = None):
     defaults = defaults or {}
+    key = f"{key}_{defaults.get('id', 'new')}"
     hire = defaults.get("hire_date")
     return {
         "name": st.text_input("Name", value=defaults.get("name", ""), key=f"{key}_name"),
@@ -65,10 +66,11 @@ def employee_form(key: str, defaults: dict | None = None):
     }
 
 
+employees = fetch_employees()
+
 tab_list, tab_add, tab_edit = st.tabs(["Employees", "Add employee", "Update / Delete"])
 
 with tab_list:
-    employees = fetch_employees()
     if not employees:
         st.info("No employees yet. Use the 'Add employee' tab to create one.")
     else:
@@ -81,7 +83,7 @@ with tab_list:
         st.json(next(e for e in employees if e["id"] == selected))
 
 with tab_add:
-    with st.form("add_employee"):
+    with st.form("add_employee", clear_on_submit=True):
         data = employee_form("add")
         if st.form_submit_button("Add employee"):
             payload = {
@@ -95,7 +97,6 @@ with tab_add:
                 show_error(response)
 
 with tab_edit:
-    employees = fetch_employees()
     if not employees:
         st.info("No employees to edit.")
     else:
@@ -115,7 +116,7 @@ with tab_edit:
                 }
                 response = api("PUT", f"/employees/{selected}", json=payload)
                 if response.ok:
-                    st.success("Employee updated")
+                    st.toast("Employee updated")
                     st.rerun()
                 else:
                     show_error(response)
@@ -123,7 +124,7 @@ with tab_edit:
         if st.button("Delete employee", type="primary"):
             response = api("DELETE", f"/employees/{selected}")
             if response.status_code == 204:
-                st.success("Employee deleted")
+                st.toast("Employee deleted")
                 st.rerun()
             else:
                 show_error(response)
