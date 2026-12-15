@@ -40,6 +40,18 @@ All fields are validated with Pydantic (`name`, `email`, `department`,
 
 > Note: records are stored in memory and reset when the server restarts.
 
+## Streamlit UI
+
+With the API running, launch the frontend:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+The UI (default http://localhost:8501) provides tabs to list, add,
+update, and delete employees. Set `EMPLOYEE_API_URL` or use the
+sidebar field to point it at a different API host.
+
 ## Tests
 
 ```bash
